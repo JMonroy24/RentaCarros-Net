@@ -1,29 +1,29 @@
 using System.Data;
-using MySql.Data.MySqlClient;
+using Microsoft.Data.SqlClient;
 
 namespace ProyectoRentaCarros.Conexion
 {
     /// <summary>
     /// Clase encargada únicamente de administrar la apertura y el cierre
-    /// de la conexión hacia la base de datos MySQL/MariaDB mediante ADO.NET.
+    /// de la conexión hacia la base de datos SQL Server mediante ADO.NET.
     /// </summary>
     public class ConexionBD
     {
         private readonly string _cadenaConexion;
-        private MySqlConnection? _conexion;
+        private SqlConnection? _conexion;
 
         /// <summary>
-        /// Inicializa la conexión con la cadena por defecto para XAMPP local.
+        /// Inicializa la conexión con la cadena por defecto para SQL Server local.
         /// </summary>
         public ConexionBD()
-            : this("Server=localhost;Port=3306;Database=RentaCarrosDB;Uid=root;Pwd=;")
+            : this("Server=localhost;Database=RentaCarrosDB;Integrated Security=True;TrustServerCertificate=True;")
         {
         }
 
         /// <summary>
         /// Inicializa la conexión con una cadena de conexión personalizada.
         /// </summary>
-        /// <param name="cadenaConexion">Cadena de conexión a MySQL/MariaDB.</param>
+        /// <param name="cadenaConexion">Cadena de conexión a SQL Server.</param>
         public ConexionBD(string cadenaConexion)
         {
             if (string.IsNullOrWhiteSpace(cadenaConexion))
@@ -35,13 +35,13 @@ namespace ProyectoRentaCarros.Conexion
         }
 
         /// <summary>
-        /// Abre y retorna una conexión activa hacia MySQL/MariaDB.
+        /// Abre y retorna una conexión activa hacia SQL Server.
         /// </summary>
-        public MySqlConnection AbrirConexion()
+        public SqlConnection AbrirConexion()
         {
             if (_conexion == null)
             {
-                _conexion = new MySqlConnection(_cadenaConexion);
+                _conexion = new SqlConnection(_cadenaConexion);
             }
 
             if (_conexion.State == ConnectionState.Closed || _conexion.State == ConnectionState.Broken)

@@ -1,5 +1,5 @@
 using System.Data;
-using MySql.Data.MySqlClient;
+using Microsoft.Data.SqlClient;
 using ProyectoRentaCarros.Conexion;
 using ProyectoRentaCarros.Entidades;
 
@@ -34,16 +34,16 @@ namespace ProyectoRentaCarros.Datos
 
             try
             {
-                MySqlConnection conexion = _conexionBD.AbrirConexion();
-                using MySqlCommand cmd = new("sp_ValidarUsuario", conexion)
+                SqlConnection conexion = _conexionBD.AbrirConexion();
+                using SqlCommand cmd = new("dbo.sp_ValidarUsuario", conexion)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
 
-                cmd.Parameters.AddWithValue("@p_NombreUsuario", nombreUsuario.Trim());
-                cmd.Parameters.AddWithValue("@p_Clave", clave);
+                cmd.Parameters.AddWithValue("@NombreUsuario", nombreUsuario.Trim());
+                cmd.Parameters.AddWithValue("@Clave", clave);
 
-                using MySqlDataReader reader = cmd.ExecuteReader();
+                using SqlDataReader reader = cmd.ExecuteReader();
                 if (!reader.Read())
                 {
                     return null;

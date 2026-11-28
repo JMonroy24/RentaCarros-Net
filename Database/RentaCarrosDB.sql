@@ -1,206 +1,284 @@
--- Importar en MySQL 8.0.16+ o MariaDB 10.2.1+ (XAMPP / phpMyAdmin).
--- Se conservan los datos existentes al volver a importar el script.
-CREATE DATABASE IF NOT EXISTS RentaCarrosDB
-    CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- ============================================================================
+-- Base de Datos: RentaCarrosDB
+-- Motor: Microsoft SQL Server (SSMS / LocalDB / SQL Server Express)
+-- Descripción: Script idempotente de creación de tablas, restricciones,
+--              procedimientos almacenados y usuario inicial.
+--              Conserva los datos existentes al volver a ejecutarse.
+-- ============================================================================
+
+IF DB_ID(N'RentaCarrosDB') IS NULL
+BEGIN
+    CREATE DATABASE RentaCarrosDB;
+END
+GO
 
 USE RentaCarrosDB;
+GO
 
-CREATE TABLE IF NOT EXISTS USUARIOS (
-    IdUsuario     INT NOT NULL AUTO_INCREMENT,
-    NombreUsuario VARCHAR(50) NOT NULL,
-    Clave         VARCHAR(100) NOT NULL,
-    Rol           VARCHAR(30) NOT NULL DEFAULT 'Administrador',
-    Activo        TINYINT(1) NOT NULL DEFAULT 1,
-    CONSTRAINT PK_USUARIOS PRIMARY KEY (IdUsuario),
-    CONSTRAINT UQ_USUARIOS_NombreUsuario UNIQUE (NombreUsuario),
-    CONSTRAINT CK_USUARIOS_Activo CHECK (Activo IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- ============================================================================
+-- 1. TABLAS
+-- ============================================================================
 
-CREATE TABLE IF NOT EXISTS CLIENTES (
-    IdCliente INT NOT NULL AUTO_INCREMENT,
-    DUI       VARCHAR(10) NOT NULL,
-    Nombres   VARCHAR(60) NOT NULL,
-    Apellidos VARCHAR(60) NOT NULL,
-    Telefono  VARCHAR(15) NOT NULL,
-    Licencia  VARCHAR(20) NOT NULL,
-    CONSTRAINT PK_CLIENTES PRIMARY KEY (IdCliente),
-    CONSTRAINT UQ_CLIENTES_DUI UNIQUE (DUI),
-    CONSTRAINT UQ_CLIENTES_Licencia UNIQUE (Licencia)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS VEHICULOS (
-    IdVehiculo INT NOT NULL AUTO_INCREMENT,
-    Placa      VARCHAR(15) NOT NULL,
-    Marca      VARCHAR(50) NOT NULL,
-    Modelo     VARCHAR(50) NOT NULL,
-    Anio       INT NOT NULL,
-    PrecioDia  DECIMAL(10, 2) NOT NULL,
-    Estado     VARCHAR(20) NOT NULL DEFAULT 'Disponible',
-    CONSTRAINT PK_VEHICULOS PRIMARY KEY (IdVehiculo),
-    CONSTRAINT UQ_VEHICULOS_Placa UNIQUE (Placa),
-    CONSTRAINT CK_VEHICULOS_PrecioDia CHECK (PrecioDia > 0),
-    CONSTRAINT CK_VEHICULOS_Estado CHECK (Estado IN ('Disponible', 'Rentado'))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS ALQUILERES (
-    IdAlquiler  INT NOT NULL AUTO_INCREMENT,
-    IdCliente   INT NOT NULL,
-    IdVehiculo  INT NOT NULL,
-    FechaInicio DATE NOT NULL,
-    FechaFin    DATE NOT NULL,
-    TotalPagar  DECIMAL(10, 2) NOT NULL,
-    CONSTRAINT PK_ALQUILERES PRIMARY KEY (IdAlquiler),
-    CONSTRAINT FK_ALQUILERES_CLIENTES FOREIGN KEY (IdCliente)
-        REFERENCES CLIENTES (IdCliente) ON DELETE RESTRICT ON UPDATE RESTRICT,
-    CONSTRAINT FK_ALQUILERES_VEHICULOS FOREIGN KEY (IdVehiculo)
-        REFERENCES VEHICULOS (IdVehiculo) ON DELETE RESTRICT ON UPDATE RESTRICT,
-    CONSTRAINT CK_ALQUILERES_Fechas CHECK (FechaFin >= FechaInicio),
-    CONSTRAINT CK_ALQUILERES_TotalPagar CHECK (TotalPagar >= 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-DELIMITER $$
-
-DROP PROCEDURE IF EXISTS sp_ValidarUsuario $$
-CREATE PROCEDURE sp_ValidarUsuario(
-    IN p_NombreUsuario VARCHAR(50),
-    IN p_Clave VARCHAR(100)
-)
+IF OBJECT_ID(N'dbo.USUARIOS', N'U') IS NULL
 BEGIN
+    CREATE TABLE dbo.USUARIOS (
+        IdUsuario     INT IDENTITY(1,1) NOT NULL,
+        NombreUsuario VARCHAR(50)       NOT NULL,
+        Clave         VARCHAR(100)      NOT NULL,
+        Rol           VARCHAR(30)       NOT NULL CONSTRAINT DF_USUARIOS_Rol DEFAULT ('Administrador'),
+        Activo        BIT               NOT NULL CONSTRAINT DF_USUARIOS_Activo DEFAULT (1),
+        CONSTRAINT PK_USUARIOS PRIMARY KEY CLUSTERED (IdUsuario),
+        CONSTRAINT UQ_USUARIOS_NombreUsuario UNIQUE (NombreUsuario)
+    );
+END
+GO
+
+IF OBJECT_ID(N'dbo.CLIENTES', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.CLIENTES (
+        IdCliente  INT IDENTITY(1,1) NOT NULL,
+        DUI        VARCHAR(10)       NOT NULL,
+        Nombres    VARCHAR(60)       NOT NULL,
+        Apellidos  VARCHAR(60)       NOT NULL,
+        Telefono   VARCHAR(15)       NOT NULL,
+        Licencia   VARCHAR(20)       NOT NULL,
+        CONSTRAINT PK_CLIENTES PRIMARY KEY CLUSTERED (IdCliente),
+        CONSTRAINT UQ_CLIENTES_DUI UNIQUE (DUI),
+        CONSTRAINT UQ_CLIENTES_Licencia UNIQUE (Licencia)
+    );
+END
+GO
+
+IF OBJECT_ID(N'dbo.VEHICULOS', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.VEHICULOS (
+        IdVehiculo INT IDENTITY(1,1) NOT NULL,
+        Placa      VARCHAR(15)       NOT NULL,
+        Marca      VARCHAR(50)       NOT NULL,
+        Modelo     VARCHAR(50)       NOT NULL,
+        Anio       INT               NOT NULL,
+        PrecioDia  DECIMAL(10, 2)    NOT NULL,
+        Estado     VARCHAR(20)       NOT NULL CONSTRAINT DF_VEHICULOS_Estado DEFAULT ('Disponible'),
+        CONSTRAINT PK_VEHICULOS PRIMARY KEY CLUSTERED (IdVehiculo),
+        CONSTRAINT UQ_VEHICULOS_Placa UNIQUE (Placa),
+        CONSTRAINT CK_VEHICULOS_PrecioDia CHECK (PrecioDia > 0),
+        CONSTRAINT CK_VEHICULOS_Estado CHECK (Estado IN ('Disponible', 'Rentado'))
+    );
+END
+GO
+
+IF OBJECT_ID(N'dbo.ALQUILERES', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ALQUILERES (
+        IdAlquiler  INT IDENTITY(1,1) NOT NULL,
+        IdCliente   INT               NOT NULL,
+        IdVehiculo  INT               NOT NULL,
+        FechaInicio DATE              NOT NULL,
+        FechaFin    DATE              NOT NULL,
+        TotalPagar  DECIMAL(10, 2)    NOT NULL,
+        CONSTRAINT PK_ALQUILERES PRIMARY KEY CLUSTERED (IdAlquiler),
+        CONSTRAINT FK_ALQUILERES_CLIENTES FOREIGN KEY (IdCliente)
+            REFERENCES dbo.CLIENTES (IdCliente),
+        CONSTRAINT FK_ALQUILERES_VEHICULOS FOREIGN KEY (IdVehiculo)
+            REFERENCES dbo.VEHICULOS (IdVehiculo),
+        CONSTRAINT CK_ALQUILERES_Fechas CHECK (FechaFin >= FechaInicio),
+        CONSTRAINT CK_ALQUILERES_TotalPagar CHECK (TotalPagar >= 0)
+    );
+END
+GO
+
+-- ============================================================================
+-- 2. PROCEDIMIENTOS ALMACENADOS
+-- ============================================================================
+
+CREATE OR ALTER PROCEDURE dbo.sp_ValidarUsuario
+    @NombreUsuario VARCHAR(50),
+    @Clave         VARCHAR(100)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
     SELECT u.IdUsuario, u.NombreUsuario, u.Rol, u.Activo
-    FROM USUARIOS AS u
-    WHERE u.NombreUsuario = p_NombreUsuario
-      AND CAST(u.Clave AS BINARY) = CAST(p_Clave AS BINARY)
+    FROM dbo.USUARIOS AS u
+    WHERE u.NombreUsuario = @NombreUsuario
+      AND CAST(u.Clave AS VARBINARY(100)) = CAST(@Clave AS VARBINARY(100))
       AND u.Activo = 1;
-END $$
+END
+GO
 
-DROP PROCEDURE IF EXISTS sp_RegistrarVehiculo $$
-CREATE PROCEDURE sp_RegistrarVehiculo(
-    IN p_Placa VARCHAR(15),
-    IN p_Marca VARCHAR(50),
-    IN p_Modelo VARCHAR(50),
-    IN p_Anio INT,
-    IN p_PrecioDia DECIMAL(10, 2),
-    IN p_Estado VARCHAR(20)
-)
+CREATE OR ALTER PROCEDURE dbo.sp_RegistrarVehiculo
+    @Placa     VARCHAR(15),
+    @Marca     VARCHAR(50),
+    @Modelo    VARCHAR(50),
+    @Anio      INT,
+    @PrecioDia DECIMAL(10, 2),
+    @Estado    VARCHAR(20) = 'Disponible'
+AS
 BEGIN
-    INSERT INTO VEHICULOS (Placa, Marca, Modelo, Anio, PrecioDia, Estado)
-    VALUES (p_Placa, p_Marca, p_Modelo, p_Anio, p_PrecioDia, p_Estado);
+    SET NOCOUNT ON;
 
-    SELECT LAST_INSERT_ID() AS IdVehiculo;
-END $$
+    INSERT INTO dbo.VEHICULOS (Placa, Marca, Modelo, Anio, PrecioDia, Estado)
+    VALUES (@Placa, @Marca, @Modelo, @Anio, @PrecioDia, @Estado);
 
-DROP PROCEDURE IF EXISTS sp_ListarVehiculos $$
-CREATE PROCEDURE sp_ListarVehiculos(IN p_Estado VARCHAR(20))
+    SELECT CAST(SCOPE_IDENTITY() AS INT) AS IdVehiculo;
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_ListarVehiculos
+    @Estado VARCHAR(20) = NULL
+AS
 BEGIN
+    SET NOCOUNT ON;
+
     SELECT v.IdVehiculo, v.Placa, v.Marca, v.Modelo, v.Anio, v.PrecioDia, v.Estado
-    FROM VEHICULOS AS v
-    WHERE p_Estado IS NULL OR v.Estado = p_Estado
+    FROM dbo.VEHICULOS AS v
+    WHERE (@Estado IS NULL OR v.Estado = @Estado)
     ORDER BY v.IdVehiculo DESC;
-END $$
+END
+GO
 
-DROP PROCEDURE IF EXISTS sp_ActualizarVehiculo $$
-CREATE PROCEDURE sp_ActualizarVehiculo(
-    IN p_IdVehiculo INT,
-    IN p_Placa VARCHAR(15),
-    IN p_Marca VARCHAR(50),
-    IN p_Modelo VARCHAR(50),
-    IN p_Anio INT,
-    IN p_PrecioDia DECIMAL(10, 2),
-    IN p_Estado VARCHAR(20)
-)
+CREATE OR ALTER PROCEDURE dbo.sp_ActualizarVehiculo
+    @IdVehiculo INT,
+    @Placa      VARCHAR(15),
+    @Marca      VARCHAR(50),
+    @Modelo     VARCHAR(50),
+    @Anio       INT,
+    @PrecioDia  DECIMAL(10, 2),
+    @Estado     VARCHAR(20)
+AS
 BEGIN
-    UPDATE VEHICULOS
-    SET Placa = p_Placa,
-        Marca = p_Marca,
-        Modelo = p_Modelo,
-        Anio = p_Anio,
-        PrecioDia = p_PrecioDia,
-        Estado = p_Estado
-    WHERE IdVehiculo = p_IdVehiculo;
-END $$
+    SET NOCOUNT ON;
 
-DROP PROCEDURE IF EXISTS sp_EliminarVehiculo $$
-CREATE PROCEDURE sp_EliminarVehiculo(IN p_IdVehiculo INT)
-BEGIN
-    -- La llave foránea impide eliminar vehículos con alquileres registrados.
-    DELETE FROM VEHICULOS WHERE IdVehiculo = p_IdVehiculo;
-END $$
+    UPDATE dbo.VEHICULOS
+    SET Placa     = @Placa,
+        Marca     = @Marca,
+        Modelo    = @Modelo,
+        Anio      = @Anio,
+        PrecioDia = @PrecioDia,
+        Estado    = @Estado
+    WHERE IdVehiculo = @IdVehiculo;
+END
+GO
 
-DROP PROCEDURE IF EXISTS sp_RegistrarAlquiler $$
-CREATE PROCEDURE sp_RegistrarAlquiler(
-    IN p_IdCliente INT,
-    IN p_IdVehiculo INT,
-    IN p_FechaInicio DATE,
-    IN p_FechaFin DATE,
-    IN p_TotalPagar DECIMAL(10, 2)
-)
+CREATE OR ALTER PROCEDURE dbo.sp_EliminarVehiculo
+    @IdVehiculo INT
+AS
 BEGIN
-    DECLARE v_Estado VARCHAR(20) DEFAULT NULL;
-    DECLARE v_IdAlquiler INT;
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    SET NOCOUNT ON;
+
+    IF EXISTS (SELECT 1 FROM dbo.ALQUILERES WHERE IdVehiculo = @IdVehiculo)
     BEGIN
-        ROLLBACK;
-        RESIGNAL;
-    END;
+        RAISERROR('No se puede eliminar el vehículo porque tiene alquileres registrados.', 16, 1);
+        RETURN;
+    END
 
-    START TRANSACTION;
+    DELETE FROM dbo.VEHICULOS
+    WHERE IdVehiculo = @IdVehiculo;
+END
+GO
 
-    -- El bloqueo evita que dos conexiones renten simultáneamente el mismo vehículo.
-    SELECT Estado INTO v_Estado
-    FROM VEHICULOS
-    WHERE IdVehiculo = p_IdVehiculo
-    FOR UPDATE;
-
-    IF v_Estado IS NULL THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El vehículo no existe.';
-    END IF;
-
-    IF v_Estado <> 'Disponible' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El vehículo no está disponible.';
-    END IF;
-
-    IF p_FechaFin < p_FechaInicio THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha de fin no puede ser menor a la de inicio.';
-    END IF;
-
-    IF p_TotalPagar < 0 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El total a pagar no puede ser negativo.';
-    END IF;
-
-    INSERT INTO ALQUILERES (IdCliente, IdVehiculo, FechaInicio, FechaFin, TotalPagar)
-    VALUES (p_IdCliente, p_IdVehiculo, p_FechaInicio, p_FechaFin, p_TotalPagar);
-
-    SET v_IdAlquiler = LAST_INSERT_ID();
-
-    UPDATE VEHICULOS SET Estado = 'Rentado' WHERE IdVehiculo = p_IdVehiculo;
-
-    COMMIT;
-
-    SELECT v_IdAlquiler AS IdAlquiler;
-END $$
-
-DROP PROCEDURE IF EXISTS sp_ListarAlquileres $$
-CREATE PROCEDURE sp_ListarAlquileres()
+CREATE OR ALTER PROCEDURE dbo.sp_RegistrarAlquiler
+    @IdCliente   INT,
+    @IdVehiculo  INT,
+    @FechaInicio DATE,
+    @FechaFin    DATE,
+    @TotalPagar  DECIMAL(10, 2)
+AS
 BEGIN
-    SELECT a.IdAlquiler, a.IdCliente, a.IdVehiculo,
-           a.FechaInicio, a.FechaFin, a.TotalPagar,
-           CONCAT(c.Nombres, ' ', c.Apellidos) AS NombreCliente,
-           CONCAT(v.Marca, ' ', v.Modelo, ' - ', v.Placa) AS DescripcionVehiculo
-    FROM ALQUILERES AS a
-    INNER JOIN CLIENTES AS c ON c.IdCliente = a.IdCliente
-    INNER JOIN VEHICULOS AS v ON v.IdVehiculo = a.IdVehiculo
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRANSACTION;
+
+    DECLARE @Estado VARCHAR(20);
+
+    SELECT @Estado = Estado
+    FROM dbo.VEHICULOS WITH (UPDLOCK, HOLDLOCK)
+    WHERE IdVehiculo = @IdVehiculo;
+
+    IF @Estado IS NULL
+    BEGIN
+        ROLLBACK TRANSACTION;
+        RAISERROR('El vehículo no existe.', 16, 1);
+        RETURN;
+    END
+
+    IF @Estado <> 'Disponible'
+    BEGIN
+        ROLLBACK TRANSACTION;
+        RAISERROR('El vehículo no está disponible.', 16, 1);
+        RETURN;
+    END
+
+    IF @FechaFin < @FechaInicio
+    BEGIN
+        ROLLBACK TRANSACTION;
+        RAISERROR('La fecha de fin no puede ser menor a la de inicio.', 16, 1);
+        RETURN;
+    END
+
+    IF @TotalPagar < 0
+    BEGIN
+        ROLLBACK TRANSACTION;
+        RAISERROR('El total a pagar no puede ser negativo.', 16, 1);
+        RETURN;
+    END
+
+    INSERT INTO dbo.ALQUILERES (IdCliente, IdVehiculo, FechaInicio, FechaFin, TotalPagar)
+    VALUES (@IdCliente, @IdVehiculo, @FechaInicio, @FechaFin, @TotalPagar);
+
+    DECLARE @IdAlquiler INT = CAST(SCOPE_IDENTITY() AS INT);
+
+    UPDATE dbo.VEHICULOS
+    SET Estado = 'Rentado'
+    WHERE IdVehiculo = @IdVehiculo;
+
+    COMMIT TRANSACTION;
+
+    SELECT @IdAlquiler AS IdAlquiler;
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_ListarAlquileres
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        a.IdAlquiler,
+        a.IdCliente,
+        a.IdVehiculo,
+        a.FechaInicio,
+        a.FechaFin,
+        a.TotalPagar,
+        (c.Nombres + ' ' + c.Apellidos) AS NombreCliente,
+        (v.Marca + ' ' + v.Modelo + ' - ' + v.Placa) AS DescripcionVehiculo
+    FROM dbo.ALQUILERES AS a
+    INNER JOIN dbo.CLIENTES AS c ON c.IdCliente = a.IdCliente
+    INNER JOIN dbo.VEHICULOS AS v ON v.IdVehiculo = a.IdVehiculo
     ORDER BY a.IdAlquiler DESC;
-END $$
+END
+GO
 
-DROP PROCEDURE IF EXISTS sp_DevolverVehiculo $$
-CREATE PROCEDURE sp_DevolverVehiculo(IN p_IdVehiculo INT)
+CREATE OR ALTER PROCEDURE dbo.sp_DevolverVehiculo
+    @IdVehiculo INT
+AS
 BEGIN
-    UPDATE VEHICULOS SET Estado = 'Disponible' WHERE IdVehiculo = p_IdVehiculo;
-END $$
+    SET NOCOUNT ON;
 
-DELIMITER ;
+    UPDATE dbo.VEHICULOS
+    SET Estado = 'Disponible'
+    WHERE IdVehiculo = @IdVehiculo;
+END
+GO
 
--- Usuario de prueba; al reimportar no se sobrescriben credenciales existentes.
-INSERT INTO USUARIOS (NombreUsuario, Clave, Rol, Activo)
-SELECT 'admin', '1234', 'Administrador', 1
-WHERE NOT EXISTS (SELECT 1 FROM USUARIOS WHERE NombreUsuario = 'admin');
+-- ============================================================================
+-- 3. DATOS INICIALES
+-- ============================================================================
+
+IF NOT EXISTS (SELECT 1 FROM dbo.USUARIOS WHERE NombreUsuario = 'admin')
+BEGIN
+    INSERT INTO dbo.USUARIOS (NombreUsuario, Clave, Rol, Activo)
+    VALUES ('admin', '1234', 'Administrador', 1);
+END
+GO
