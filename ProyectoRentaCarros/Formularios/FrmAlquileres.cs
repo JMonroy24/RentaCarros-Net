@@ -8,149 +8,190 @@ namespace ProyectoRentaCarros.Formularios
         private readonly ClienteDAL _clienteDAL = new();
         private readonly VehiculoDAL _vehiculoDAL = new();
         private readonly AlquilerDAL _alquilerDAL = new();
+        private bool _refrescando;
+        private bool _operacionEnCurso;
 
         public FrmAlquileres()
         {
             InitializeComponent();
+            if (!EstiloVisual.EnDisenador(this)) EstiloVisual.AsignarIconos(this);
         }
 
         private void FrmAlquileres_Load(object? sender, EventArgs e)
         {
-            if (DesignMode) return;
-
+            if (EstiloVisual.EnDisenador(this)) return;
             dtpFechaInicio.Value = DateTime.Today;
             dtpFechaFin.Value = DateTime.Today.AddDays(1);
-            CargarCombos();
-            CargarAlquileres();
         }
 
-        private void CargarCombos()
+        private void FrmAlquileres_Activated(object? sender, EventArgs e)
         {
+            if (!_operacionEnCurso) RefrescarDatos();
+        }
+
+        public void RefrescarDatos()
+        {
+            if (_refrescando || EstiloVisual.EnDisenador(this) || !IsHandleCreated) return;
+            _refrescando = true;
             try
             {
-                cmbCliente.DataSource = null;
-                cmbCliente.DisplayMember = "Nombres";
-                cmbCliente.ValueMember = "IdCliente";
-                cmbCliente.DataSource = _clienteDAL.Listar();
+                int? clienteId = (cmbCliente.SelectedItem as Cliente)?.IdCliente;
+                int? vehiculoId = (cmbVehiculo.SelectedItem as Vehiculo)?.IdVehiculo;
+                int? alquilerId = (dgvAlquileres.CurrentRow?.DataBoundItem as Alquiler)?.IdAlquiler;
+                // Consultar antes de cambiar los controles mantiene los datos anteriores si falla la conexión.
+                var clientes = _clienteDAL.Listar();
+                var disponibles = _vehiculoDAL.ListarDisponibles();
+                var historial = _alquilerDAL.Listar();
 
-                cmbVehiculo.DataSource = null;
-                cmbVehiculo.DisplayMember = "DescripcionCompleta";
-                cmbVehiculo.ValueMember = "IdVehiculo";
-                cmbVehiculo.DataSource = _vehiculoDAL.ListarDisponibles();
+                cmbCliente.DisplayMember = nameof(Cliente.NombreCompleto);
+                cmbCliente.ValueMember = nameof(Cliente.IdCliente);
+                cmbCliente.DataSource = clientes;
+                if (clienteId.HasValue && clientes.Any(c => c.IdCliente == clienteId)) cmbCliente.SelectedValue = clienteId.Value;
 
-                if (cmbVehiculo.Items.Count == 0)
+                cmbVehiculo.DisplayMember = nameof(Vehiculo.DescripcionCompleta);
+                cmbVehiculo.ValueMember = nameof(Vehiculo.IdVehiculo);
+                cmbVehiculo.DataSource = disponibles;
+                if (vehiculoId.HasValue && disponibles.Any(v => v.IdVehiculo == vehiculoId)) cmbVehiculo.SelectedValue = vehiculoId.Value;
+                ActualizarPrecio();
+
+                dgvAlquileres.DataSource = historial;
+                EstiloVisual.ConfigurarColumnas(dgvAlquileres);
+                dgvAlquileres.ClearSelection();
+                dgvAlquileres.CurrentCell = null;
+                if (alquilerId.HasValue)
                 {
-                    txtPrecioDia.Clear();
-                    txtTotalPagar.Clear();
+                    foreach (DataGridViewRow fila in dgvAlquileres.Rows)
+                    {
+                        if (fila.DataBoundItem is Alquiler alquiler && alquiler.IdAlquiler == alquilerId)
+                        {
+                            dgvAlquileres.CurrentCell = fila.Cells[nameof(Alquiler.IdAlquiler)];
+                            fila.Selected = true;
+                            break;
+                        }
+                    }
                 }
+                ActualizarSeleccion();
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error al cargar listas: {ex.Message}", "Error",
+                MessageBox.Show($"Error al refrescar alquileres: {ex.Message}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+            finally { _refrescando = false; }
         }
 
-        private void CargarAlquileres()
+        private void ActualizarPrecio()
         {
-            try
-            {
-                dgvAlquileres.DataSource = null;
-                dgvAlquileres.DataSource = _alquilerDAL.Listar();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error al cargar alquileres: {ex.Message}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            txtPrecioDia.Text = (cmbVehiculo.SelectedItem as Vehiculo)?.PrecioDia.ToString("0.00") ?? string.Empty;
+            txtTotalPagar.Clear();
         }
 
-        private void cmbVehiculo_SelectedIndexChanged(object? sender, EventArgs e)
+        private void cmbVehiculo_SelectedIndexChanged(object? sender, EventArgs e) => ActualizarPrecio();
+
+        private void fechas_ValueChanged(object? sender, EventArgs e) => txtTotalPagar.Clear();
+
+        private void dgvAlquileres_SelectionChanged(object? sender, EventArgs e) => ActualizarSeleccion();
+
+        private void ActualizarSeleccion()
         {
-            if (cmbVehiculo.SelectedItem is Vehiculo vehiculo)
-            {
-                txtPrecioDia.Text = vehiculo.PrecioDia.ToString("0.00");
-                txtTotalPagar.Clear();
-            }
+            var alquiler = dgvAlquileres.SelectedRows.Count > 0
+                ? dgvAlquileres.SelectedRows[0].DataBoundItem as Alquiler : null;
+            txtIdAlquiler.Text = alquiler?.IdAlquiler.ToString() ?? string.Empty;
+            btnDevolver.Enabled = alquiler != null;
         }
 
         private bool TryCalcularTotal(out decimal totalPagar)
         {
             totalPagar = 0;
-
-            if (!decimal.TryParse(txtPrecioDia.Text, out decimal precioDia) || precioDia <= 0)
+            if (cmbVehiculo.SelectedItem is not Vehiculo vehiculo)
             {
-                MessageBox.Show("Seleccione un vehículo disponible.", "Validación",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Seleccione un vehículo disponible.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
-
             try
             {
-                totalPagar = Alquiler.CalcularTotal(dtpFechaInicio.Value, dtpFechaFin.Value, precioDia);
+                totalPagar = Alquiler.CalcularTotal(dtpFechaInicio.Value, dtpFechaFin.Value, vehiculo.PrecioDia);
                 txtTotalPagar.Text = totalPagar.ToString("0.00");
                 return true;
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Validación",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(ex.Message, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
         }
 
-        private void btnCalcular_Click(object? sender, EventArgs e)
-        {
-            TryCalcularTotal(out _);
-        }
+        private void btnCalcular_Click(object? sender, EventArgs e) => TryCalcularTotal(out _);
 
         private void btnRegistrar_Click(object? sender, EventArgs e)
         {
-            if (cmbCliente.SelectedValue == null || cmbVehiculo.SelectedValue == null)
+            if (_operacionEnCurso) return;
+            if (cmbCliente.SelectedItem is not Cliente cliente || cmbVehiculo.SelectedItem is not Vehiculo vehiculo)
             {
-                MessageBox.Show("Seleccione un cliente y un vehículo disponible.", "Validación",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Seleccione un cliente y un vehículo disponible.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-
             if (!TryCalcularTotal(out decimal totalPagar)) return;
-
+            _operacionEnCurso = true;
             try
             {
-                Alquiler alquiler = new(
-                    idCliente: Convert.ToInt32(cmbCliente.SelectedValue),
-                    idVehiculo: Convert.ToInt32(cmbVehiculo.SelectedValue),
-                    fechaInicio: dtpFechaInicio.Value.Date,
-                    fechaFin: dtpFechaFin.Value.Date,
-                    totalPagar: totalPagar
-                );
-
-                _alquilerDAL.Insertar(alquiler);
-                MessageBox.Show("Alquiler registrado correctamente.", "Éxito",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                CargarCombos();
-                CargarAlquileres();
+                _alquilerDAL.Insertar(new Alquiler(cliente.IdCliente, vehiculo.IdVehiculo,
+                    dtpFechaInicio.Value.Date, dtpFechaFin.Value.Date, totalPagar));
+                RefrescarDatos();
                 LimpiarCampos();
+                MessageBox.Show("Alquiler registrado correctamente.", "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error al registrar alquiler: {ex.Message}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"Error al registrar alquiler: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+            finally { _operacionEnCurso = false; }
+        }
+
+        private void btnDevolver_Click(object? sender, EventArgs e)
+        {
+            if (_operacionEnCurso || dgvAlquileres.SelectedRows.Count == 0
+                || dgvAlquileres.SelectedRows[0].DataBoundItem is not Alquiler seleccionado) return;
+            _operacionEnCurso = true;
+            try
+            {
+                // No devolver un registro antiguo si el mismo vehículo ya se alquiló otra vez.
+                var ultimo = _alquilerDAL.Listar().Where(a => a.IdVehiculo == seleccionado.IdVehiculo)
+                    .OrderByDescending(a => a.IdAlquiler).FirstOrDefault();
+                var vehiculo = _vehiculoDAL.ObtenerPorId(seleccionado.IdVehiculo);
+                if (ultimo?.IdAlquiler != seleccionado.IdAlquiler || vehiculo?.Estado != "Rentado")
+                {
+                    RefrescarDatos();
+                    MessageBox.Show("Seleccione el último alquiler de un vehículo que siga rentado.", "Devolución",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                if (MessageBox.Show($"¿Devolver el vehículo {vehiculo.Placa} del alquiler {seleccionado.IdAlquiler}?",
+                    "Confirmar devolución", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                if (!_alquilerDAL.DevolverVehiculo(seleccionado.IdVehiculo))
+                    throw new InvalidOperationException("No se pudo actualizar el vehículo seleccionado.");
+                RefrescarDatos();
+                LimpiarCampos();
+                MessageBox.Show("Vehículo devuelto. Ya está disponible para un nuevo alquiler.", "Devolución",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error al devolver vehículo: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally { _operacionEnCurso = false; }
         }
 
         private void LimpiarCampos()
         {
-            txtIdAlquiler.Clear();
-            txtTotalPagar.Clear();
+            dgvAlquileres.ClearSelection();
+            dgvAlquileres.CurrentCell = null;
+            ActualizarSeleccion();
             dtpFechaInicio.Value = DateTime.Today;
             dtpFechaFin.Value = DateTime.Today.AddDays(1);
+            ActualizarPrecio();
         }
 
-        private void btnLimpiar_Click(object? sender, EventArgs e)
-        {
-            LimpiarCampos();
-        }
+        private void btnLimpiar_Click(object? sender, EventArgs e) => LimpiarCampos();
     }
 }

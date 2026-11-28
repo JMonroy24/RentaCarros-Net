@@ -1,4 +1,4 @@
-using Microsoft.Data.SqlClient;
+using MySql.Data.MySqlClient;
 using ProyectoRentaCarros.Conexion;
 using ProyectoRentaCarros.Entidades;
 
@@ -29,14 +29,14 @@ namespace ProyectoRentaCarros.Datos
             ArgumentNullException.ThrowIfNull(cliente);
 
             const string sql = @"
-                INSERT INTO dbo.CLIENTES (DUI, Nombres, Apellidos, Telefono, Licencia)
+                INSERT INTO CLIENTES (DUI, Nombres, Apellidos, Telefono, Licencia)
                 VALUES (@DUI, @Nombres, @Apellidos, @Telefono, @Licencia);
-                SELECT SCOPE_IDENTITY();";
+                SELECT LAST_INSERT_ID();";
 
             try
             {
-                SqlConnection conexion = _conexionBD.AbrirConexion();
-                using SqlCommand cmd = new(sql, conexion);
+                MySqlConnection conexion = _conexionBD.AbrirConexion();
+                using MySqlCommand cmd = new(sql, conexion);
 
                 AgregarParametrosCliente(cmd, cliente);
 
@@ -56,16 +56,16 @@ namespace ProyectoRentaCarros.Datos
         {
             const string sql = @"
                 SELECT IdCliente, DUI, Nombres, Apellidos, Telefono, Licencia
-                FROM dbo.CLIENTES
+                FROM CLIENTES
                 ORDER BY IdCliente DESC;";
 
             List<Cliente> lista = new();
 
             try
             {
-                SqlConnection conexion = _conexionBD.AbrirConexion();
-                using SqlCommand cmd = new(sql, conexion);
-                using SqlDataReader reader = cmd.ExecuteReader();
+                MySqlConnection conexion = _conexionBD.AbrirConexion();
+                using MySqlCommand cmd = new(sql, conexion);
+                using MySqlDataReader reader = cmd.ExecuteReader();
 
                 while (reader.Read())
                 {
@@ -87,16 +87,16 @@ namespace ProyectoRentaCarros.Datos
         {
             const string sql = @"
                 SELECT IdCliente, DUI, Nombres, Apellidos, Telefono, Licencia
-                FROM dbo.CLIENTES
+                FROM CLIENTES
                 WHERE IdCliente = @IdCliente;";
 
             try
             {
-                SqlConnection conexion = _conexionBD.AbrirConexion();
-                using SqlCommand cmd = new(sql, conexion);
+                MySqlConnection conexion = _conexionBD.AbrirConexion();
+                using MySqlCommand cmd = new(sql, conexion);
                 cmd.Parameters.AddWithValue("@IdCliente", idCliente);
 
-                using SqlDataReader reader = cmd.ExecuteReader();
+                using MySqlDataReader reader = cmd.ExecuteReader();
                 return reader.Read() ? MapearCliente(reader) : null;
             }
             finally
@@ -113,7 +113,7 @@ namespace ProyectoRentaCarros.Datos
             ArgumentNullException.ThrowIfNull(cliente);
 
             const string sql = @"
-                UPDATE dbo.CLIENTES
+                UPDATE CLIENTES
                 SET DUI       = @DUI,
                     Nombres   = @Nombres,
                     Apellidos = @Apellidos,
@@ -123,8 +123,8 @@ namespace ProyectoRentaCarros.Datos
 
             try
             {
-                SqlConnection conexion = _conexionBD.AbrirConexion();
-                using SqlCommand cmd = new(sql, conexion);
+                MySqlConnection conexion = _conexionBD.AbrirConexion();
+                using MySqlCommand cmd = new(sql, conexion);
 
                 cmd.Parameters.AddWithValue("@IdCliente", cliente.IdCliente);
                 AgregarParametrosCliente(cmd, cliente);
@@ -142,14 +142,14 @@ namespace ProyectoRentaCarros.Datos
         /// </summary>
         public bool Eliminar(int idCliente)
         {
-            const string sqlVerificar = @"SELECT COUNT(1) FROM dbo.ALQUILERES WHERE IdCliente = @IdCliente;";
-            const string sqlEliminar = @"DELETE FROM dbo.CLIENTES WHERE IdCliente = @IdCliente;";
+            const string sqlVerificar = @"SELECT COUNT(1) FROM ALQUILERES WHERE IdCliente = @IdCliente;";
+            const string sqlEliminar = @"DELETE FROM CLIENTES WHERE IdCliente = @IdCliente;";
 
             try
             {
-                SqlConnection conexion = _conexionBD.AbrirConexion();
+                MySqlConnection conexion = _conexionBD.AbrirConexion();
 
-                using (SqlCommand cmdVerificar = new(sqlVerificar, conexion))
+                using (MySqlCommand cmdVerificar = new(sqlVerificar, conexion))
                 {
                     cmdVerificar.Parameters.AddWithValue("@IdCliente", idCliente);
                     int alquileres = Convert.ToInt32(cmdVerificar.ExecuteScalar());
@@ -159,7 +159,7 @@ namespace ProyectoRentaCarros.Datos
                     }
                 }
 
-                using SqlCommand cmd = new(sqlEliminar, conexion);
+                using MySqlCommand cmd = new(sqlEliminar, conexion);
                 cmd.Parameters.AddWithValue("@IdCliente", idCliente);
 
                 return cmd.ExecuteNonQuery() > 0;
@@ -170,7 +170,7 @@ namespace ProyectoRentaCarros.Datos
             }
         }
 
-        private static void AgregarParametrosCliente(SqlCommand cmd, Cliente cliente)
+        private static void AgregarParametrosCliente(MySqlCommand cmd, Cliente cliente)
         {
             cmd.Parameters.AddWithValue("@DUI", cliente.DUI);
             cmd.Parameters.AddWithValue("@Nombres", cliente.Nombres);
@@ -179,7 +179,7 @@ namespace ProyectoRentaCarros.Datos
             cmd.Parameters.AddWithValue("@Licencia", cliente.Licencia);
         }
 
-        private static Cliente MapearCliente(SqlDataReader reader)
+        private static Cliente MapearCliente(MySqlDataReader reader)
         {
             return new Cliente(
                 idCliente: Convert.ToInt32(reader["IdCliente"]),

@@ -1,3 +1,5 @@
+using ProyectoRentaCarros.Entidades;
+
 namespace ProyectoRentaCarros.Formularios
 {
     public partial class FrmMenuPrincipal : Form
@@ -5,20 +7,37 @@ namespace ProyectoRentaCarros.Formularios
         public FrmMenuPrincipal()
         {
             InitializeComponent();
+            foreach (MdiClient area in Controls.OfType<MdiClient>())
+                area.BackColor = Color.FromArgb(242, 245, 249);
+            if (!EstiloVisual.EnDisenador(this)) EstiloVisual.AsignarIconos(this);
+            ActualizarFecha();
         }
+
+        public FrmMenuPrincipal(Usuario usuario) : this()
+        {
+            estadoUsuario.Text = $"Usuario: {usuario.NombreUsuario}";
+            estadoRol.Text = $"Rol: {usuario.Rol}";
+        }
+
+        private void ActualizarFecha() => estadoFecha.Text = DateTime.Today.ToString("dd/MM/yyyy");
+
+        private void relojEstado_Tick(object? sender, EventArgs e) => ActualizarFecha();
 
         private void AbrirFormularioHijo<T>() where T : Form, new()
         {
             Form? formularioExistente = MdiChildren.FirstOrDefault(f => f is T);
             if (formularioExistente != null)
             {
+                if (formularioExistente.WindowState == FormWindowState.Minimized)
+                    formularioExistente.WindowState = FormWindowState.Maximized;
                 formularioExistente.Activate();
                 return;
             }
 
             T formulario = new()
             {
-                MdiParent = this
+                MdiParent = this,
+                WindowState = FormWindowState.Maximized
             };
             formulario.Show();
         }

@@ -1,5 +1,5 @@
 using System.Data;
-using Microsoft.Data.SqlClient;
+using MySql.Data.MySqlClient;
 using ProyectoRentaCarros.Conexion;
 using ProyectoRentaCarros.Entidades;
 
@@ -32,18 +32,18 @@ namespace ProyectoRentaCarros.Datos
 
             try
             {
-                SqlConnection conexion = _conexionBD.AbrirConexion();
-                using SqlCommand cmd = new("dbo.sp_RegistrarVehiculo", conexion)
+                MySqlConnection conexion = _conexionBD.AbrirConexion();
+                using MySqlCommand cmd = new("sp_RegistrarVehiculo", conexion)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
 
-                cmd.Parameters.AddWithValue("@Placa", vehiculo.Placa);
-                cmd.Parameters.AddWithValue("@Marca", vehiculo.Marca);
-                cmd.Parameters.AddWithValue("@Modelo", vehiculo.Modelo);
-                cmd.Parameters.AddWithValue("@Anio", vehiculo.Anio);
-                cmd.Parameters.AddWithValue("@PrecioDia", vehiculo.PrecioDia);
-                cmd.Parameters.AddWithValue("@Estado", vehiculo.Estado);
+                cmd.Parameters.AddWithValue("@p_Placa", vehiculo.Placa);
+                cmd.Parameters.AddWithValue("@p_Marca", vehiculo.Marca);
+                cmd.Parameters.AddWithValue("@p_Modelo", vehiculo.Modelo);
+                cmd.Parameters.AddWithValue("@p_Anio", vehiculo.Anio);
+                cmd.Parameters.AddWithValue("@p_PrecioDia", vehiculo.PrecioDia);
+                cmd.Parameters.AddWithValue("@p_Estado", vehiculo.Estado);
 
                 object? resultado = cmd.ExecuteScalar();
                 return resultado != null ? Convert.ToInt32(resultado) : 0;
@@ -63,15 +63,15 @@ namespace ProyectoRentaCarros.Datos
 
             try
             {
-                SqlConnection conexion = _conexionBD.AbrirConexion();
-                using SqlCommand cmd = new("dbo.sp_ListarVehiculos", conexion)
+                MySqlConnection conexion = _conexionBD.AbrirConexion();
+                using MySqlCommand cmd = new("sp_ListarVehiculos", conexion)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
 
-                cmd.Parameters.AddWithValue("@Estado", (object?)estado ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@p_Estado", (object?)estado ?? DBNull.Value);
 
-                using SqlDataReader reader = cmd.ExecuteReader();
+                using MySqlDataReader reader = cmd.ExecuteReader();
                 while (reader.Read())
                 {
                     lista.Add(MapearVehiculo(reader));
@@ -97,16 +97,16 @@ namespace ProyectoRentaCarros.Datos
         {
             const string sql = @"
                 SELECT IdVehiculo, Placa, Marca, Modelo, Anio, PrecioDia, Estado
-                FROM dbo.VEHICULOS
-                WHERE IdVehiculo = @IdVehiculo;";
+                FROM VEHICULOS
+                WHERE IdVehiculo = @p_IdVehiculo;";
 
             try
             {
-                SqlConnection conexion = _conexionBD.AbrirConexion();
-                using SqlCommand cmd = new(sql, conexion);
-                cmd.Parameters.AddWithValue("@IdVehiculo", idVehiculo);
+                MySqlConnection conexion = _conexionBD.AbrirConexion();
+                using MySqlCommand cmd = new(sql, conexion);
+                cmd.Parameters.AddWithValue("@p_IdVehiculo", idVehiculo);
 
-                using SqlDataReader reader = cmd.ExecuteReader();
+                using MySqlDataReader reader = cmd.ExecuteReader();
                 return reader.Read() ? MapearVehiculo(reader) : null;
             }
             finally
@@ -124,19 +124,19 @@ namespace ProyectoRentaCarros.Datos
 
             try
             {
-                SqlConnection conexion = _conexionBD.AbrirConexion();
-                using SqlCommand cmd = new("dbo.sp_ActualizarVehiculo", conexion)
+                MySqlConnection conexion = _conexionBD.AbrirConexion();
+                using MySqlCommand cmd = new("sp_ActualizarVehiculo", conexion)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
 
-                cmd.Parameters.AddWithValue("@IdVehiculo", vehiculo.IdVehiculo);
-                cmd.Parameters.AddWithValue("@Placa", vehiculo.Placa);
-                cmd.Parameters.AddWithValue("@Marca", vehiculo.Marca);
-                cmd.Parameters.AddWithValue("@Modelo", vehiculo.Modelo);
-                cmd.Parameters.AddWithValue("@Anio", vehiculo.Anio);
-                cmd.Parameters.AddWithValue("@PrecioDia", vehiculo.PrecioDia);
-                cmd.Parameters.AddWithValue("@Estado", vehiculo.Estado);
+                cmd.Parameters.AddWithValue("@p_IdVehiculo", vehiculo.IdVehiculo);
+                cmd.Parameters.AddWithValue("@p_Placa", vehiculo.Placa);
+                cmd.Parameters.AddWithValue("@p_Marca", vehiculo.Marca);
+                cmd.Parameters.AddWithValue("@p_Modelo", vehiculo.Modelo);
+                cmd.Parameters.AddWithValue("@p_Anio", vehiculo.Anio);
+                cmd.Parameters.AddWithValue("@p_PrecioDia", vehiculo.PrecioDia);
+                cmd.Parameters.AddWithValue("@p_Estado", vehiculo.Estado);
 
                 return cmd.ExecuteNonQuery() > 0;
             }
@@ -153,13 +153,13 @@ namespace ProyectoRentaCarros.Datos
         {
             try
             {
-                SqlConnection conexion = _conexionBD.AbrirConexion();
-                using SqlCommand cmd = new("dbo.sp_EliminarVehiculo", conexion)
+                MySqlConnection conexion = _conexionBD.AbrirConexion();
+                using MySqlCommand cmd = new("sp_EliminarVehiculo", conexion)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
 
-                cmd.Parameters.AddWithValue("@IdVehiculo", idVehiculo);
+                cmd.Parameters.AddWithValue("@p_IdVehiculo", idVehiculo);
 
                 return cmd.ExecuteNonQuery() > 0;
             }
@@ -169,7 +169,7 @@ namespace ProyectoRentaCarros.Datos
             }
         }
 
-        private static Vehiculo MapearVehiculo(SqlDataReader reader)
+        private static Vehiculo MapearVehiculo(MySqlDataReader reader)
         {
             return new Vehiculo(
                 idVehiculo: Convert.ToInt32(reader["IdVehiculo"]),

@@ -6,15 +6,17 @@ namespace ProyectoRentaCarros.Formularios
     public partial class FrmClientes : Form
     {
         private readonly ClienteDAL _clienteDAL = new();
+        private List<Cliente> _clientes = new();
 
         public FrmClientes()
         {
             InitializeComponent();
+            if (!EstiloVisual.EnDisenador(this)) EstiloVisual.AsignarIconos(this);
         }
 
         private void FrmClientes_Load(object? sender, EventArgs e)
         {
-            if (DesignMode) return;
+            if (EstiloVisual.EnDisenador(this)) return;
 
             CargarClientes();
         }
@@ -23,14 +25,26 @@ namespace ProyectoRentaCarros.Formularios
         {
             try
             {
-                dgvClientes.DataSource = null;
-                dgvClientes.DataSource = _clienteDAL.Listar();
+                _clientes = _clienteDAL.Listar();
+                FiltrarClientes();
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"Error al cargar clientes: {ex.Message}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        private void txtBuscar_TextChanged(object? sender, EventArgs e) => FiltrarClientes();
+
+        private void FiltrarClientes()
+        {
+            string busqueda = txtBuscar.Text.Trim();
+            dgvClientes.DataSource = _clientes.Where(c =>
+                c.DUI.Contains(busqueda, StringComparison.CurrentCultureIgnoreCase)
+                || c.NombreCompleto.Contains(busqueda, StringComparison.CurrentCultureIgnoreCase)).ToList();
+            EstiloVisual.ConfigurarColumnas(dgvClientes);
+            dgvClientes.ClearSelection();
         }
 
         private bool TryConstruirCliente(bool requiereId, out Cliente cliente)

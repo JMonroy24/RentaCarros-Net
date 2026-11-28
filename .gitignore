@@ -1,0 +1,8 @@
+# Visual Studio: configuración y archivos locales del usuario
+.vs/
+*.user
+*.suo
+
+# Resultados de compilación de .NET (en cualquier proyecto)
+[Bb]in/
+[Oo]bj/

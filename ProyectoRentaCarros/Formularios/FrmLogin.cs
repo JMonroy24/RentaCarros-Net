@@ -10,6 +10,7 @@ namespace ProyectoRentaCarros.Formularios
         public FrmLogin()
         {
             InitializeComponent();
+            if (!EstiloVisual.EnDisenador(this)) EstiloVisual.AsignarIconos(this);
         }
 
         private void btnIngresar_Click(object? sender, EventArgs e)
@@ -34,7 +35,7 @@ namespace ProyectoRentaCarros.Formularios
                 }
 
                 Hide();
-                FrmMenuPrincipal menu = new();
+                FrmMenuPrincipal menu = new(usuario);
                 menu.FormClosed += (_, _) => Close();
                 menu.Show();
             }

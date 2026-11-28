@@ -1,5 +1,5 @@
 using System.Data;
-using Microsoft.Data.SqlClient;
+using MySql.Data.MySqlClient;
 using ProyectoRentaCarros.Conexion;
 using ProyectoRentaCarros.Entidades;
 
@@ -38,17 +38,17 @@ namespace ProyectoRentaCarros.Datos
 
             try
             {
-                SqlConnection conexion = _conexionBD.AbrirConexion();
-                using SqlCommand cmd = new("dbo.sp_RegistrarAlquiler", conexion)
+                MySqlConnection conexion = _conexionBD.AbrirConexion();
+                using MySqlCommand cmd = new("sp_RegistrarAlquiler", conexion)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
 
-                cmd.Parameters.AddWithValue("@IdCliente", alquiler.IdCliente);
-                cmd.Parameters.AddWithValue("@IdVehiculo", alquiler.IdVehiculo);
-                cmd.Parameters.AddWithValue("@FechaInicio", alquiler.FechaInicio.Date);
-                cmd.Parameters.AddWithValue("@FechaFin", alquiler.FechaFin.Date);
-                cmd.Parameters.AddWithValue("@TotalPagar", alquiler.TotalPagar);
+                cmd.Parameters.AddWithValue("@p_IdCliente", alquiler.IdCliente);
+                cmd.Parameters.AddWithValue("@p_IdVehiculo", alquiler.IdVehiculo);
+                cmd.Parameters.AddWithValue("@p_FechaInicio", alquiler.FechaInicio.Date);
+                cmd.Parameters.AddWithValue("@p_FechaFin", alquiler.FechaFin.Date);
+                cmd.Parameters.AddWithValue("@p_TotalPagar", alquiler.TotalPagar);
 
                 object? resultado = cmd.ExecuteScalar();
                 return resultado != null ? Convert.ToInt32(resultado) : 0;
@@ -68,13 +68,13 @@ namespace ProyectoRentaCarros.Datos
 
             try
             {
-                SqlConnection conexion = _conexionBD.AbrirConexion();
-                using SqlCommand cmd = new("dbo.sp_ListarAlquileres", conexion)
+                MySqlConnection conexion = _conexionBD.AbrirConexion();
+                using MySqlCommand cmd = new("sp_ListarAlquileres", conexion)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
 
-                using SqlDataReader reader = cmd.ExecuteReader();
+                using MySqlDataReader reader = cmd.ExecuteReader();
                 while (reader.Read())
                 {
                     lista.Add(MapearAlquiler(reader));
@@ -95,13 +95,13 @@ namespace ProyectoRentaCarros.Datos
         {
             try
             {
-                SqlConnection conexion = _conexionBD.AbrirConexion();
-                using SqlCommand cmd = new("dbo.sp_DevolverVehiculo", conexion)
+                MySqlConnection conexion = _conexionBD.AbrirConexion();
+                using MySqlCommand cmd = new("sp_DevolverVehiculo", conexion)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
 
-                cmd.Parameters.AddWithValue("@IdVehiculo", idVehiculo);
+                cmd.Parameters.AddWithValue("@p_IdVehiculo", idVehiculo);
 
                 return cmd.ExecuteNonQuery() > 0;
             }
@@ -116,13 +116,13 @@ namespace ProyectoRentaCarros.Datos
         /// </summary>
         public bool Eliminar(int idAlquiler)
         {
-            const string sql = @"DELETE FROM dbo.ALQUILERES WHERE IdAlquiler = @IdAlquiler;";
+            const string sql = @"DELETE FROM ALQUILERES WHERE IdAlquiler = @p_IdAlquiler;";
 
             try
             {
-                SqlConnection conexion = _conexionBD.AbrirConexion();
-                using SqlCommand cmd = new(sql, conexion);
-                cmd.Parameters.AddWithValue("@IdAlquiler", idAlquiler);
+                MySqlConnection conexion = _conexionBD.AbrirConexion();
+                using MySqlCommand cmd = new(sql, conexion);
+                cmd.Parameters.AddWithValue("@p_IdAlquiler", idAlquiler);
 
                 return cmd.ExecuteNonQuery() > 0;
             }
@@ -132,7 +132,7 @@ namespace ProyectoRentaCarros.Datos
             }
         }
 
-        private static Alquiler MapearAlquiler(SqlDataReader reader)
+        private static Alquiler MapearAlquiler(MySqlDataReader reader)
         {
             return new Alquiler(
                 idAlquiler: Convert.ToInt32(reader["IdAlquiler"]),

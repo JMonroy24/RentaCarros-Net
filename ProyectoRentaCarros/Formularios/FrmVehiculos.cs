@@ -6,15 +6,17 @@ namespace ProyectoRentaCarros.Formularios
     public partial class FrmVehiculos : Form
     {
         private readonly VehiculoDAL _vehiculoDAL = new();
+        private List<Vehiculo> _vehiculos = new();
 
         public FrmVehiculos()
         {
             InitializeComponent();
+            if (!EstiloVisual.EnDisenador(this)) EstiloVisual.AsignarIconos(this);
         }
 
         private void FrmVehiculos_Load(object? sender, EventArgs e)
         {
-            if (DesignMode) return;
+            if (EstiloVisual.EnDisenador(this)) return;
 
             cmbEstado.SelectedIndex = 0;
             CargarVehiculos();
@@ -24,14 +26,27 @@ namespace ProyectoRentaCarros.Formularios
         {
             try
             {
-                dgvVehiculos.DataSource = null;
-                dgvVehiculos.DataSource = _vehiculoDAL.Listar();
+                _vehiculos = _vehiculoDAL.Listar();
+                FiltrarVehiculos();
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"Error al cargar vehículos: {ex.Message}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        private void txtBuscar_TextChanged(object? sender, EventArgs e) => FiltrarVehiculos();
+
+        private void FiltrarVehiculos()
+        {
+            string busqueda = txtBuscar.Text.Trim();
+            dgvVehiculos.DataSource = _vehiculos.Where(v =>
+                v.Placa.Contains(busqueda, StringComparison.CurrentCultureIgnoreCase)
+                || v.Marca.Contains(busqueda, StringComparison.CurrentCultureIgnoreCase)
+                || v.Modelo.Contains(busqueda, StringComparison.CurrentCultureIgnoreCase)).ToList();
+            EstiloVisual.ConfigurarColumnas(dgvVehiculos);
+            dgvVehiculos.ClearSelection();
         }
 
         private bool TryConstruirVehiculo(bool requiereId, out Vehiculo vehiculo)
@@ -61,6 +76,12 @@ namespace ProyectoRentaCarros.Formularios
             }
 
             vehiculo.Placa = txtPlaca.Text.Trim();
+            if (anio < 1900 || anio > DateTime.Today.Year + 1 || precioDia <= 0)
+            {
+                MessageBox.Show("Ingrese un año válido y un precio diario mayor que cero.", "Validación",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
             vehiculo.Marca = txtMarca.Text.Trim();
             vehiculo.Modelo = txtModelo.Text.Trim();
             vehiculo.Anio = anio;

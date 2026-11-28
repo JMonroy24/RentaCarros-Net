@@ -2,18 +2,11 @@ namespace ProyectoRentaCarros.Formularios
 {
     partial class FrmLogin
     {
-        /// <summary>
-        /// Variable del diseñador requerida.
-        /// </summary>
         private System.ComponentModel.IContainer components = null!;
 
-        /// <summary>
-        /// Limpiar los recursos que se estén usando.
-        /// </summary>
-        /// <param name="disposing">true si los recursos administrados se deben desechar; false en caso contrario.</param>
         protected override void Dispose(bool disposing)
         {
-            if (disposing && (components != null))
+            if (disposing && components != null)
             {
                 components.Dispose();
             }
@@ -22,116 +15,156 @@ namespace ProyectoRentaCarros.Formularios
 
         #region Código generado por el Diseñador de Windows Forms
 
-        /// <summary>
-        /// Método necesario para admitir el Diseñador. No se puede modificar
-        /// el contenido de este método con el editor de código.
-        /// </summary>
         private void InitializeComponent()
         {
+            components = new System.ComponentModel.Container();
+            panelEncabezado = new Panel();
             lblTitulo = new Label();
+            lblSubtitulo = new Label();
+            grupoAcceso = new GroupBox();
             lblUsuario = new Label();
-            lblClave = new Label();
             txtUsuario = new TextBox();
+            lblClave = new Label();
             txtClave = new TextBox();
             btnIngresar = new Button();
             btnSalir = new Button();
+            lblAyuda = new Label();
+            panelEncabezado.SuspendLayout();
+            grupoAcceso.SuspendLayout();
             SuspendLayout();
-            // 
+            // panelEncabezado
+            panelEncabezado.Name = "panelEncabezado";
+            panelEncabezado.Dock = DockStyle.Top;
+            panelEncabezado.Height = 110;
+            panelEncabezado.BackColor = Color.FromArgb(24, 43, 65);
             // lblTitulo
-            // 
-            lblTitulo.AutoSize = true;
-            lblTitulo.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
-            lblTitulo.Location = new Point(78, 25);
             lblTitulo.Name = "lblTitulo";
-            lblTitulo.Size = new Size(218, 25);
-            lblTitulo.TabIndex = 0;
-            lblTitulo.Text = "Sistema Renta de Carros";
-            // 
+            lblTitulo.AutoSize = true;
+            lblTitulo.Location = new Point(24, 18);
+            lblTitulo.Font = new Font("Segoe UI", 19F, FontStyle.Bold);
+            lblTitulo.ForeColor = Color.White;
+            lblTitulo.Text = "Renta de Carros";
+            // lblSubtitulo
+            lblSubtitulo.Name = "lblSubtitulo";
+            lblSubtitulo.AutoSize = true;
+            lblSubtitulo.Location = new Point(26, 62);
+            lblSubtitulo.Font = new Font("Segoe UI", 9.5F);
+            lblSubtitulo.ForeColor = Color.FromArgb(200, 217, 237);
+            lblSubtitulo.Text = "Tu flota, tus clientes y tus alquileres en un solo lugar.";
+            // grupoAcceso
+            grupoAcceso.Name = "grupoAcceso";
+            grupoAcceso.Location = new Point(32, 134);
+            grupoAcceso.Size = new Size(436, 250);
+            grupoAcceso.Text = "Acceso al sistema";
+            grupoAcceso.BackColor = Color.White;
+            grupoAcceso.Font = new Font("Segoe UI", 10F);
             // lblUsuario
-            // 
-            lblUsuario.AutoSize = true;
-            lblUsuario.Location = new Point(45, 80);
             lblUsuario.Name = "lblUsuario";
-            lblUsuario.Size = new Size(50, 15);
-            lblUsuario.TabIndex = 1;
-            lblUsuario.Text = "Usuario:";
-            // 
-            // lblClave
-            // 
-            lblClave.AutoSize = true;
-            lblClave.Location = new Point(45, 130);
-            lblClave.Name = "lblClave";
-            lblClave.Size = new Size(70, 15);
-            lblClave.TabIndex = 2;
-            lblClave.Text = "Contraseña:";
-            // 
+            lblUsuario.AutoSize = true;
+            lblUsuario.Location = new Point(24, 30);
+            lblUsuario.Text = "Usuario";
             // txtUsuario
-            // 
-            txtUsuario.Location = new Point(130, 77);
             txtUsuario.Name = "txtUsuario";
-            txtUsuario.Size = new Size(195, 23);
-            txtUsuario.TabIndex = 3;
-            // 
+            txtUsuario.Location = new Point(24, 56);
+            txtUsuario.Size = new Size(388, 25);
+            txtUsuario.BorderStyle = BorderStyle.FixedSingle;
+            txtUsuario.MaxLength = 50;
+            txtUsuario.TabIndex = 0;
+            // lblClave
+            lblClave.Name = "lblClave";
+            lblClave.AutoSize = true;
+            lblClave.Location = new Point(24, 100);
+            lblClave.Text = "Contraseña";
             // txtClave
-            // 
-            txtClave.Location = new Point(130, 127);
             txtClave.Name = "txtClave";
-            txtClave.PasswordChar = '*';
-            txtClave.Size = new Size(195, 23);
-            txtClave.TabIndex = 4;
-            // 
+            txtClave.Location = new Point(24, 126);
+            txtClave.Size = new Size(388, 25);
+            txtClave.BorderStyle = BorderStyle.FixedSingle;
+            txtClave.MaxLength = 100;
+            txtClave.TabIndex = 1;
+            txtClave.UseSystemPasswordChar = true;
             // btnIngresar
-            // 
-            btnIngresar.Location = new Point(130, 178);
             btnIngresar.Name = "btnIngresar";
-            btnIngresar.Size = new Size(92, 32);
-            btnIngresar.TabIndex = 5;
+            btnIngresar.Location = new Point(24, 182);
+            btnIngresar.Size = new Size(188, 38);
             btnIngresar.Text = "Ingresar";
-            btnIngresar.UseVisualStyleBackColor = true;
+            btnIngresar.FlatStyle = FlatStyle.Flat;
+            btnIngresar.FlatAppearance.BorderSize = 0;
+            btnIngresar.BackColor = Color.FromArgb(37, 99, 180);
+            btnIngresar.ForeColor = Color.White;
+            btnIngresar.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            btnIngresar.Padding = new Padding(8, 0, 6, 0);
+            btnIngresar.Cursor = Cursors.Hand;
+            btnIngresar.UseVisualStyleBackColor = false;
             btnIngresar.Click += btnIngresar_Click;
-            // 
             // btnSalir
-            // 
-            btnSalir.Location = new Point(233, 178);
             btnSalir.Name = "btnSalir";
-            btnSalir.Size = new Size(92, 32);
-            btnSalir.TabIndex = 6;
+            btnSalir.Location = new Point(224, 182);
+            btnSalir.Size = new Size(188, 38);
             btnSalir.Text = "Salir";
-            btnSalir.UseVisualStyleBackColor = true;
+            btnSalir.FlatStyle = FlatStyle.Flat;
+            btnSalir.FlatAppearance.BorderSize = 0;
+            btnSalir.BackColor = Color.FromArgb(95, 108, 125);
+            btnSalir.ForeColor = Color.White;
+            btnSalir.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            btnSalir.Padding = new Padding(8, 0, 6, 0);
+            btnSalir.Cursor = Cursors.Hand;
+            btnSalir.UseVisualStyleBackColor = false;
             btnSalir.Click += btnSalir_Click;
-            // 
-            // FrmLogin
-            // 
-            AcceptButton = btnIngresar;
-            AutoScaleDimensions = new SizeF(7F, 15F);
-            AutoScaleMode = AutoScaleMode.Font;
-            CancelButton = btnSalir;
-            ClientSize = new Size(374, 241);
-            Controls.Add(btnSalir);
-            Controls.Add(btnIngresar);
-            Controls.Add(txtClave);
-            Controls.Add(txtUsuario);
-            Controls.Add(lblClave);
-            Controls.Add(lblUsuario);
-            Controls.Add(lblTitulo);
+            btnIngresar.TabIndex = 2;
+            btnSalir.TabIndex = 3;
+            // lblAyuda
+            lblAyuda.Name = "lblAyuda";
+            lblAyuda.AutoSize = true;
+            lblAyuda.Location = new Point(34, 405);
+            lblAyuda.ForeColor = Color.FromArgb(95, 108, 125);
+            lblAyuda.Font = new Font("Segoe UI", 9F);
+            lblAyuda.Text = "GESTIÓN DE FLOTA  ·  CLIENTES  ·  ALQUILERES";
+            AutoScaleDimensions = new SizeF(96F, 96F);
+            AutoScaleMode = AutoScaleMode.Dpi;
+            Font = new Font("Segoe UI", 10F);
+            BackColor = Color.FromArgb(242, 245, 249);
+            ForeColor = Color.FromArgb(35, 52, 72);
+            ClientSize = new Size(500, 450);
+            Name = "FrmLogin";
+            Text = "Inicio de sesión | Renta de Carros";
+            StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
-            Name = "FrmLogin";
-            StartPosition = FormStartPosition.CenterScreen;
-            Text = "Inicio de Sesión";
+            AcceptButton = btnIngresar;
+            CancelButton = btnSalir;
+            panelEncabezado.Controls.Add(lblTitulo);
+            panelEncabezado.Controls.Add(lblSubtitulo);
+            grupoAcceso.Controls.Add(lblUsuario);
+            grupoAcceso.Controls.Add(txtUsuario);
+            grupoAcceso.Controls.Add(lblClave);
+            grupoAcceso.Controls.Add(txtClave);
+            grupoAcceso.Controls.Add(btnIngresar);
+            grupoAcceso.Controls.Add(btnSalir);
+            Controls.Add(grupoAcceso);
+            Controls.Add(lblAyuda);
+            Controls.Add(panelEncabezado);
+            grupoAcceso.ResumeLayout(false);
+            grupoAcceso.PerformLayout();
+            panelEncabezado.ResumeLayout(false);
+            panelEncabezado.PerformLayout();
             ResumeLayout(false);
             PerformLayout();
         }
 
         #endregion
 
+        private Panel panelEncabezado;
         private Label lblTitulo;
+        private Label lblSubtitulo;
+        private GroupBox grupoAcceso;
         private Label lblUsuario;
-        private Label lblClave;
         private TextBox txtUsuario;
+        private Label lblClave;
         private TextBox txtClave;
         private Button btnIngresar;
         private Button btnSalir;
+        private Label lblAyuda;
     }
 }
