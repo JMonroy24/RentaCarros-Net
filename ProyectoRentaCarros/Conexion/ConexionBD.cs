@@ -13,10 +13,11 @@ namespace ProyectoRentaCarros.Conexion
         private SqlConnection? _conexion;
 
         /// <summary>
-        /// Inicializa la conexión con la cadena por defecto para SQL Server local.
+        /// Inicializa la conexión con la cadena por defecto para SQL Server.
+        /// Reemplaza Server, User Id y Password con los datos de tu instancia.
         /// </summary>
         public ConexionBD()
-            : this("Server=localhost;Database=RentaCarrosDB;Integrated Security=True;TrustServerCertificate=True;")
+            : this("Server=TU_SERVIDOR;Database=RentaCarrosDB;User Id=TU_USUARIO;Password=TU_CONTRASENA;TrustServerCertificate=True;")
         {
         }
 
