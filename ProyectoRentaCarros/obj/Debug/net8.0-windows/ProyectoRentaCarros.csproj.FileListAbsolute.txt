@@ -49,3 +49,4 @@
 /home/jmonroy/ProyectoRentaCarros-C#/ProyectoRentaCarros/obj/Debug/net8.0-windows/ProyectoRentaCarros.pdb
 /home/jmonroy/ProyectoRentaCarros-C#/ProyectoRentaCarros/obj/Debug/net8.0-windows/ProyectoRentaCarros.genruntimeconfig.cache
 /home/jmonroy/ProyectoRentaCarros-C#/ProyectoRentaCarros/obj/Debug/net8.0-windows/ref/ProyectoRentaCarros.dll
+/home/jmonroy/ProyectoRentaCarros-C#/ProyectoRentaCarros/obj/Debug/net8.0-windows/ProyectoRentaCarros.sourcelink.json
